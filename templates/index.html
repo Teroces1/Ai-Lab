@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Practice Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- MathJax Configuration -->
+    <script>
+    window.MathJax = {
+      tex: { 
+          inlineMath: [['\\(', '\\)'], ['$', '$']],
+          displayMath: [['\\[', '\\]'], ['$$', '$$']]
+      },
+      svg: { fontCache: 'global' },
+      options: {
+        ignoreHtmlClass: 'tex2jax_ignore',
+        processHtmlClass: 'tex2jax_process'
+      }
+    };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root {
+            --bg: #05080f;
+            --panel: #0f1623;
+            --card: #151e2e;
+            --accent: #3dd6a0;
+            --accent-hover: #34bfa0;
+            --accent-2: #f4b95a;
+            --text: #e7edf7;
+            --muted: #8fa3c6;
+            --danger: #ff6b6b;
+            --success: #4ade80;
+            --border: rgba(255,255,255,0.06);
+            --modal-bg: rgba(5, 8, 15, 0.95);
+        }
+
+        * { box-sizing: border-box; }
+        
+        html, body { height: 100%; overflow: hidden; }
+        
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Space Grotesk', sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Minimal Header --- */
+        header {
+            height: 50px;
+            padding: 0 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .brand { font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; }
+        .brand span { color: var(--accent); }
+        .header-actions { display: flex; gap: 0.5rem; }
+        .icon-btn {
+            background: transparent; border: 1px solid var(--border); color: var(--muted);
+            padding: 0.3rem 0.6rem; font-size: 0.8rem; border-radius: 6px; cursor: pointer;
+        }
+        .icon-btn:hover { color: var(--text); border-color: var(--muted); }
+
+        /* --- Main Layout --- */
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* --- Chat Section (Left, Larger) --- */
+        .chat-section {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            background: radial-gradient(circle at 50% 50%, rgba(61,214,160,0.03), transparent 60%);
+            min-width: 0; /* Fix flex overflow */
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            scroll-behavior: smooth;
+        }
+        
+        .message { max-width: 80%; padding: 1rem 1.25rem; border-radius: 12px; line-height: 1.6; font-size: 1rem; }
+        .message.user { align-self: flex-end; background: var(--accent); color: #05080f; font-weight: 500; border-bottom-right-radius: 2px; }
+        .message.ai { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
+        
+        .input-area {
+            padding: 1.5rem;
+            background: var(--panel);
+            border-top: 1px solid var(--border);
+        }
+        .input-box {
+            display: flex; gap: 0.75rem;
+            background: var(--bg);
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: border-color 0.2s;
+        }
+        .input-box:focus-within { border-color: var(--accent); }
+        .input-box input {
+            flex: 1; background: transparent; border: none; color: var(--text);
+            font-size: 1rem; padding: 0.5rem; outline: none; font-family: inherit;
+        }
+        .send-btn {
+            background: var(--accent); color: #05080f; border: none;
+            padding: 0.5rem 1.2rem; border-radius: 8px; font-weight: 700; cursor: pointer;
+        }
+        .send-btn:disabled { opacity: 0.5; cursor: default; }
+
+        /* --- Dashboard Section (Right, Smaller) --- */
+        .dashboard-section {
+            flex: 1;
+            max-width: 400px;
+            background: var(--panel);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 1.5rem;
+            gap: 1.5rem;
+        }
+
+        .dash-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+        }
+        .dash-card h3 { margin: 0 0 1rem 0; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Setup Form */
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; color: var(--muted); font-size: 0.85rem; margin-bottom: 0.4rem; }
+        .form-input {
+            width: 100%; background: var(--bg); border: 1px solid var(--border);
+            color: var(--text); padding: 0.75rem; border-radius: 8px; outline: none;
+            font-family: inherit; transition: 0.2s;
+        }
+        .form-input:focus { border-color: var(--accent); }
+        .row { display: flex; gap: 0.75rem; }
+        
+        .primary-btn {
+            width: 100%; background: linear-gradient(135deg, var(--accent), #2fa87f);
+            color: #05080f; border: none; padding: 0.9rem; border-radius: 8px;
+            font-weight: 700; cursor: pointer; font-size: 1rem;
+            transition: transform 0.1s;
+        }
+        .primary-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(61,214,160,0.2); }
+
+        /* History List */
+        .history-list { display: flex; flex-direction: column; gap: 0.5rem; }
+        .history-item {
+            padding: 0.75rem; background: rgba(255,255,255,0.03); border-radius: 8px;
+            cursor: pointer; transition: 0.2s; border: 1px solid transparent;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .history-item:hover { background: rgba(255,255,255,0.06); border-color: var(--border); }
+        .history-score { font-weight: 700; color: var(--accent); }
+        .history-date { font-size: 0.8rem; color: var(--muted); }
+
+        /* --- Full Screen Quiz Modal --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--modal-bg);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+
+        .quiz-container {
+            width: 90%; max-width: 800px;
+            height: 85vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .quiz-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 2rem;
+        }
+        .quiz-progress { font-size: 1.2rem; font-weight: 700; color: var(--muted); }
+        .close-modal {
+            background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 1.5rem;
+        }
+
+        .quiz-body {
+            flex: 1; overflow-y: auto; padding-right: 1rem;
+        }
+
+        .question-text { font-size: 1.5rem; line-height: 1.5; margin-bottom: 2rem; font-weight: 600; }
+        
+        .options-list { display: grid; gap: 1rem; }
+        .option-card {
+            background: var(--card); border: 1px solid var(--border);
+            padding: 1.25rem; border-radius: 12px; cursor: pointer;
+            display: flex; align-items: flex-start; gap: 1rem;
+            transition: all 0.2s; font-size: 1.1rem;
+        }
+        .option-card:hover { border-color: var(--muted); background: #1a253a; }
+        .option-card.selected { border-color: var(--accent); background: rgba(61,214,160,0.1); box-shadow: 0 0 0 1px var(--accent); }
+        
+        /* Review Mode Styles */
+        .option-card.correct { border-color: var(--success); background: rgba(74,222,128,0.1); }
+        .option-card.wrong { border-color: var(--danger); background: rgba(255,107,107,0.1); }
+        .explanation-box {
+            margin-top: 1.5rem; padding: 1.5rem; background: rgba(255,255,255,0.05);
+            border-radius: 12px; border-left: 4px solid var(--accent);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .quiz-footer {
+            margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .nav-btn {
+            padding: 0.8rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; font-size: 1rem;
+        }
+        .nav-btn.secondary { background: rgba(255,255,255,0.1); color: var(--text); }
+        .nav-btn.primary { 
+            background: var(--accent); color: #05080f; 
+            padding: 0.8rem 2.5rem; /* Larger click area */
+            box-shadow: 0 4px 15px rgba(61,214,160,0.3);
+        }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: none; }
+
+        /* Loading State */
+        .loader-container { text-align: center; }
+        .loader-bar { width: 200px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; margin: 1rem auto; overflow: hidden; }
+        .loader-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <span>AI</span> Practice Lab
+    </div>
+    <div class="header-actions">
+        <button class="icon-btn" onclick="exportData()">Export Data</button>
+        <button class="icon-btn" onclick="document.getElementById('importFile').click()">Import Data</button>
+        <input type="file" id="importFile" style="display:none" onchange="importData(this)">
+    </div>
+</header>
+
+<div class="main-container">
+    <!-- Chat Section -->
+    <div class="chat-section">
+        <div class="chat-messages" id="chatMessages">
+            <div class="message ai">
+                Hello! I'm your study coach. Configure a quiz on the right to get started. Once you finish a quiz, you can ask me detailed questions about it here.
+            </div>
+        </div>
+        <div class="input-area">
+            <div class="input-box">
+                <input type="text" id="chatInput" placeholder="Ask a follow-up question..." autocomplete="off">
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Sidebar -->
+    <div class="dashboard-section">
+        <div class="dash-card">
+            <h3>New Session</h3>
+            <div class="form-group">
+                <label>Topic</label>
+                <input type="text" class="form-input" id="topicInput" value="Calculus" placeholder="e.g. Biology">
+            </div>
+            <div class="row">
+                <div class="form-group" style="flex:1">
+                    <label>Questions</label>
+                    <input type="number" class="form-input" id="countInput" value="5" min="3" max="10">
+                </div>
+                <div class="form-group" style="flex:1; display:flex; align-items:flex-end;">
+                     <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem; margin-bottom:0.8rem;">
+                        <input type="checkbox" id="fastToggle"> Fast Gen
+                     </label>
+                </div>
+            </div>
+            <button class="primary-btn" onclick="startQuiz()">Start Quiz</button>
+        </div>
+
+        <div class="dash-card" style="flex:1; display:flex; flex-direction:column;">
+            <h3>Test History</h3>
+            <div class="history-list" id="historyList">
+                <div style="color:var(--muted); font-size:0.9rem; text-align:center;">No history yet.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Full Screen Quiz Modal -->
+<div class="modal-overlay" id="quizModal">
+    <!-- Loading State -->
+    <div class="loader-container" id="loadingView" style="display:none;">
+        <h2 id="loadingText">Generating Quiz...</h2>
+        <div class="loader-bar"><div class="loader-fill" id="loaderFill"></div></div>
+        <div style="color:var(--muted); margin-top:0.5rem;">Please wait while AI prepares your questions.</div>
+    </div>
+
+    <!-- Active Quiz / Review View -->
+    <div class="quiz-container" id="quizView" style="display:none;">
+        <div class="quiz-header">
+            <div class="quiz-progress" id="quizProgress">1 / 5</div>
+            <button class="close-modal" onclick="closeModal()">×</button>
+        </div>
+        
+        <div class="quiz-body">
+            <div class="question-text" id="questionText"></div>
+            <div class="options-list" id="optionsList"></div>
+            <div id="explanationArea"></div>
+        </div>
+
+        <div class="quiz-footer">
+            <button class="nav-btn secondary" id="prevBtn" onclick="navigate(-1)">Previous</button>
+            <div style="display:flex; gap:1rem;">
+                <button class="nav-btn secondary" id="askAiBtn" style="display:none;" onclick="askAiAboutQuestion()">Ask AI</button>
+                <button class="nav-btn primary" id="nextBtn" onclick="navigate(1)">Next</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- State Management ---
+    let appState = {
+        history: JSON.parse(localStorage.getItem('ai_lab_history') || '[]'),
+        activeQuiz: null,
+        currentQuestionIndex: 0,
+        userAnswers: {}, // { questionId: optionText }
+        mode: 'quiz', // 'quiz' or 'review'
+        quizResults: null
+    };
+
+    // --- DOM Elements ---
+    const els = {
+        chatMsgs: document.getElementById('chatMessages'),
+        chatInput: document.getElementById('chatInput'),
+        sendBtn: document.getElementById('sendBtn'),
+        modal: document.getElementById('quizModal'),
+        loadingView: document.getElementById('loadingView'),
+        quizView: document.getElementById('quizView'),
+        loaderFill: document.getElementById('loaderFill'),
+        loadingText: document.getElementById('loadingText'),
+        qText: document.getElementById('questionText'),
+        optList: document.getElementById('optionsList'),
+        progress: document.getElementById('quizProgress'),
+        nextBtn: document.getElementById('nextBtn'),
+        prevBtn: document.getElementById('prevBtn'),
+        explainArea: document.getElementById('explanationArea'),
+        historyList: document.getElementById('historyList'),
+        askAiBtn: document.getElementById('askAiBtn')
+    };
+
+    // --- Initialization ---
+    renderHistory();
+
+    // --- Markdown & Math ---
+    function parseContent(text) {
+        if(!text) return '';
+        // Protect MathJax delimiters before markdown parsing
+        const mathStore = [];
+        text = text.replace(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\])/g, (m) => { mathStore.push(m); return `§§MB${mathStore.length-1}§§`; });
+        text = text.replace(/(\\\([\s\S]*?\\\))/g, (m) => { mathStore.push(m); return `§§MI${mathStore.length-1}§§`; });
+        
+        let html = marked.parse(text);
+        
+        // Restore Math
+        html = html.replace(/§§MB(\d+)§§/g, (_, i) => mathStore[i]);
+        html = html.replace(/§§MI(\d+)§§/g, (_, i) => mathStore[i]);
+        return html;
+    }
+
+    function typeset() {
+        if (window.MathJax) {
+            MathJax.typesetPromise([els.qText, els.optList, els.explainArea, els.chatMsgs]).catch(err => console.log(err));
+        }
+    }
+
+    // --- Quiz Logic ---
+
+    async function startQuiz() {
+        const topic = document.getElementById('topicInput').value || 'General';
+        const count = document.getElementById('countInput').value;
+        const fast = document.getElementById('fastToggle').checked;
+
+        // Reset State
+        appState.activeQuiz = null;
+        appState.userAnswers = {};
+        appState.mode = 'quiz';
+        appState.currentQuestionIndex = 0;
+        appState.quizResults = null;
+
+        // UI Setup
+        els.modal.classList.add('active');
+        els.loadingView.style.display = 'block';
+        els.quizView.style.display = 'none';
+        els.loaderFill.style.width = '0%';
+        els.loadingText.textContent = "Connecting to AI...";
+
+        try {
+            const res = await fetch('/api/quiz/practice', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ topic, count: parseInt(count), skipExplanations: fast })
+            });
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                    if (!line.trim()) continue;
+                    const evt = JSON.parse(line);
+                    
+                    if (evt.type === 'progress') {
+                        const pct = (evt.current / evt.total) * 100;
+                        els.loaderFill.style.width = `${pct}%`;
+                        els.loadingText.textContent = evt.status;
+                    } else if (evt.type === 'complete') {
+                        appState.activeQuiz = {
+                            id: evt.quizId,
+                            topic: evt.topic,
+                            questions: evt.questions
+                        };
+                        launchQuizInterface();
+                    }
+                }
+            }
+        } catch (e) {
+            alert("Error generating quiz. Please try again.");
+            closeModal();
+        }
+    }
+
+    function launchQuizInterface() {
+        els.loadingView.style.display = 'none';
+        els.quizView.style.display = 'flex';
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const q = appState.activeQuiz.questions[appState.currentQuestionIndex];
+        const total = appState.activeQuiz.questions.length;
+        
+        els.progress.textContent = `Question ${appState.currentQuestionIndex + 1} / ${total}`;
+        els.qText.innerHTML = parseContent(q.question);
+        els.explainArea.innerHTML = ''; // Clear explanation
+        els.askAiBtn.style.display = appState.mode === 'review' ? 'block' : 'none';
+
+        // Render Options
+        els.optList.innerHTML = '';
+        q.options.forEach(opt => {
+            const div = document.createElement('div');
+            div.className = 'option-card';
+            
+            // Styling based on mode
+            const isSelected = appState.userAnswers[q.id] === opt;
+            
+            if (appState.mode === 'quiz') {
+                if (isSelected) div.classList.add('selected');
+                div.onclick = () => selectOption(q.id, opt);
+            } else {
+                // Review Mode Logic
+                const result = appState.quizResults.results.find(r => r.questionId === q.id);
+                const isCorrectAnswer = result.correctAnswer === opt;
+                
+                if (isCorrectAnswer) div.classList.add('correct');
+                if (isSelected && !isCorrectAnswer) div.classList.add('wrong');
+                if (isSelected) div.classList.add('selected'); // Keep selection visible
+                div.style.cursor = 'default';
+            }
+
+            div.innerHTML = `<div>${parseContent(opt)}</div>`;
+            els.optList.appendChild(div);
+        });
+
+        // Review Mode: Show Explanation
+        if (appState.mode === 'review') {
+            const result = appState.quizResults.results.find(r => r.questionId === q.id);
+            if (result && result.explanation) {
+                els.explainArea.innerHTML = `
+                    <div class="explanation-box">
+                        <strong>Explanation:</strong>
+                        <div style="margin-top:0.5rem; color:var(--muted);">${parseContent(result.explanation)}</div>
+                    </div>
+                `;
+            }
+        }
+
+        // Buttons
+        els.prevBtn.disabled = appState.currentQuestionIndex === 0;
+        
+        if (appState.mode === 'quiz') {
+            if (appState.currentQuestionIndex === total - 1) {
+                els.nextBtn.textContent = 'Submit Quiz';
+                els.nextBtn.onclick = submitQuiz;
+            } else {
+                els.nextBtn.textContent = 'Next Question';
+                els.nextBtn.onclick = () => navigate(1);
+            }
+        } else {
+            els.nextBtn.textContent = appState.currentQuestionIndex === total - 1 ? 'Finish Review' : 'Next';
+            els.nextBtn.onclick = appState.currentQuestionIndex === total - 1 ? closeModal : () => navigate(1);
+        }
+
+        typeset();
+    }
+
+    function selectOption(qId, opt) {
+        if (appState.mode !== 'quiz') return;
+        appState.userAnswers[qId] = opt;
+        renderQuestion(); // Re-render to update selection styling
+    }
+
+    function navigate(dir) {
+        appState.currentQuestionIndex += dir;
+        renderQuestion();
+    }
+
+    async function submitQuiz() {
+        // Validation
+        const answered = Object.keys(appState.userAnswers).length;
+        const total = appState.activeQuiz.questions.length;
+        if (answered < total) {
+            if(!confirm(`You have only answered ${answered} of ${total} questions. Submit anyway?`)) return;
+        }
+
+        els.nextBtn.textContent = "Grading...";
+        els.nextBtn.disabled = true;
+
+        const payload = {
+            quizId: appState.activeQuiz.id,
+            responses: Object.entries(appState.userAnswers).map(([k,v]) => ({ questionId: k, selected: v })),
+            explainWrongOnly: false, // We want explanations for everything in review mode
+            includeExplanations: true
+        };
+
+        try {
+            const res = await fetch('/api/quiz/grade', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            
+            // Save to History
+            appState.quizResults = data;
+            const historyItem = {
+                id: data.quizId,
+                topic: appState.activeQuiz.topic,
+                date: new Date().toISOString(),
+                score: data.score,
+                total: data.total,
+                correct: data.correct,
+                quizData: appState.activeQuiz,
+                results: data.results,
+                userAnswers: appState.userAnswers
+            };
+            
+            appState.history.unshift(historyItem);
+            localStorage.setItem('ai_lab_history', JSON.stringify(appState.history));
+            renderHistory();
+
+            // Switch to Review Mode
+            appState.mode = 'review';
+            appState.currentQuestionIndex = 0;
+            els.nextBtn.disabled = false;
+            renderQuestion();
+
+            // Add Chat Context
+            addMessage(`I've just finished the **${appState.activeQuiz.topic}** quiz. Score: ${Math.round(data.score*100)}%.`, 'user');
+            addMessage(`Great job completing the quiz! You scored **${data.correct}/${data.total}**. You can now review every question in the quiz window. If you're confused about a specific explanation, click "Ask AI" on that question.`, 'ai');
+
+        } catch (e) {
+            console.error(e);
+            alert("Grading failed.");
+            els.nextBtn.disabled = false;
+        }
+    }
+
+    function closeModal() {
+        els.modal.classList.remove('active');
+    }
+
+    // --- History & Dashboard ---
+
+    function renderHistory() {
+        els.historyList.innerHTML = '';
+        if (appState.history.length === 0) {
+            els.historyList.innerHTML = '<div style="color:var(--muted); font-size:0.9rem; text-align:center;">No history yet.</div>';
+            return;
+        }
+
+        appState.history.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            const date = new Date(item.date).toLocaleDateString();
+            div.innerHTML = `
+                <div>
+                    <div style="font-weight:600;">${item.topic}</div>
+                    <div class="history-date">${date}</div>
+                </div>
+                <div class="history-score">${Math.round(item.score * 100)}%</div>
+            `;
+            div.onclick = () => loadHistoryItem(index);
+            els.historyList.appendChild(div);
+        });
+    }
+
+    function loadHistoryItem(index) {
+        const item = appState.history[index];
+        appState.activeQuiz = item.quizData;
+        appState.userAnswers = item.userAnswers;
+        appState.quizResults = { results: item.results }; // Mock structure for renderQuestion
+        appState.mode = 'review';
+        appState.currentQuestionIndex = 0;
+        
+        els.modal.classList.add('active');
+        els.loadingView.style.display = 'none';
+        els.quizView.style.display = 'flex';
+        renderQuestion();
+    }
+
+    // --- Chat Logic ---
+
+    async function sendMessage() {
+        const text = els.chatInput.value.trim();
+        if (!text) return;
+        
+        addMessage(text, 'user');
+        els.chatInput.value = '';
+        els.sendBtn.disabled = true;
+
+        const aiDiv = addMessage('Thinking...', 'ai');
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+            
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let raw = "";
+            
+            while(true) {
+                const {done, value} = await reader.read();
+                if(done) break;
+                raw += decoder.decode(value, {stream:true});
+                aiDiv.innerHTML = parseContent(raw);
+                els.chatMsgs.scrollTop = els.chatMsgs.scrollHeight;
+            }
+            typeset();
+        } catch (e) {
+            aiDiv.textContent = "Error connecting to coach.";
+        } finally {
+            els.sendBtn.disabled = false;
+        }
+    }
+
+    function addMessage(text, sender) {
+        const div = document.createElement('div');
+        div.className = `message ${sender}`;
+        div.innerHTML = parseContent(text);
+        els.chatMsgs.appendChild(div);
+        els.chatMsgs.scrollTop = els.chatMsgs.scrollHeight;
+        typeset();
+        return div;
+    }
+
+    function askAiAboutQuestion() {
+        closeModal();
+        const q = appState.activeQuiz.questions[appState.currentQuestionIndex];
+        const result = appState.quizResults.results.find(r => r.questionId === q.id);
+        
+        const prompt = `I'm reviewing my quiz on ${appState.activeQuiz.topic}. 
+        Question: "${q.question}"
+        My Answer: "${appState.userAnswers[q.id] || 'None'}"
+        Correct Answer: "${result.correctAnswer}"
+        Explanation given: "${result.explanation}"
+        
+        Can you explain this in simpler terms?`;
+        
+        els.chatInput.value = prompt;
+        els.chatInput.focus();
+    }
+
+    // --- Data Export/Import ---
+
+    function exportData() {
+        const dataStr = JSON.stringify(appState.history, null, 2);
+        const blob = new Blob([dataStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ai_lab_backup_${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+    }
+
+    function importData(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (Array.isArray(data)) {
+                    appState.history = data;
+                    localStorage.setItem('ai_lab_history', JSON.stringify(data));
+                    renderHistory();
+                    alert("Import successful!");
+                } else {
+                    alert("Invalid file format.");
+                }
+            } catch (err) {
+                alert("Error parsing file.");
+            }
+        };
+        reader.readAsText(file);
+        input.value = ''; // Reset
+    }
+
+    // Enter key for chat
+    els.chatInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+    });
+
+</script>
+</body>
+</html>
